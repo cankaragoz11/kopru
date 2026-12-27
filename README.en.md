@@ -38,6 +38,7 @@
 | **Screenshots and recordings** | One-click screenshots (Pictures > Köprü) and screen recordings with sound (Videos > Köprü). |
 | **Files** | Browse the phone, copy files and folders both ways, rename, delete. Drop files on the phone screen to put them in Downloads; drop an APK to install it. Drag files and photos out of Köprü onto the desktop or into Explorer. |
 | **Gallery** | Every photo and video from Camera, Screenshots, Downloads, WhatsApp and Telegram, newest first, with album filters. Preview, multi-select, save. |
+| **Photo backup** | Switch it on once and new photos and videos are copied to `Pictures\Köprü\<phone>\<year-month>` whenever the phone connects. WhatsApp and Telegram are optional. It only copies and never deletes. |
 | **Apps** | Installed apps with their real names: open, stop, back up as APK (Downloads > Köprü > APK), uninstall, or install an APK from the PC. |
 | **Notifications** | The phone's notifications are listed in Köprü and also shown as Windows notifications. Click one to open its app on the phone. |
 | **Clipboard sync** | Copy on the PC, paste on the phone, and the other way round. |

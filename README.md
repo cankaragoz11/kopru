@@ -38,6 +38,7 @@
 | **Ekran görüntüsü ve kayıt** | Tek tıkla ekran görüntüsü (Resimler > Köprü) ve sesli ekran kaydı (Videolar > Köprü). |
 | **Dosyalar** | Telefonun klasörlerinde gez, dosya ve klasörleri iki yönde kopyala, yeniden adlandır, sil. Telefon ekranına dosya bırakınca İndirilenler'e gider; APK bırakırsan yüklenir. Dosyaları ve fotoğrafları Köprü'den masaüstüne ya da Gezgin'e sürükleyebilirsin. |
 | **Galeri** | Kamera, Ekran görüntüleri, İndirilenler, WhatsApp ve Telegram'daki tüm fotoğraf ve videolar, en yeniden eskiye, albüm filtresiyle. Önizle, toplu seç, indir. |
+| **Fotoğraf yedeği** | Bir kez aç, telefon her bağlandığında yeni fotoğraf ve videolar `Resimler\Köprü\<telefon>\<yıl-ay>` klasörüne kopyalansın. WhatsApp ve Telegram isteğe bağlı. Yalnızca kopyalar, hiçbir şey silmez. |
 | **Uygulamalar** | Yüklü uygulamalar gerçek adlarıyla: aç, durdur, APK olarak yedekle (İndirilenler > Köprü > APK), kaldır ya da bilgisayardan APK yükle. |
 | **Bildirimler** | Telefona gelen bildirimler Köprü'de listelenir ve Windows bildirimi olarak da çıkar. Birine tıklayınca uygulaması telefonda açılır. |
 | **Pano senkronu** | Bilgisayarda kopyaladığını telefonda, telefonda kopyaladığını bilgisayarda yapıştır. |

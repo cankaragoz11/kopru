@@ -9,6 +9,7 @@ Phone <-> PC bridge for Windows: Android screen mirroring/control, files, galler
 - `share.rs` + `phone/` LAN server (port 47900) and the plain-JS phone page (embedded with `include_str!`; editing it rebuilds Rust).
 - `files.rs` browse/pull/push/delete (delete guard refuses storage roots), gallery walk; `thumbs.rs` EXIF thumbnails from the first 192 KB.
 - `apps.rs` app manager: real app names come from scrcpy's `list_apps=true` (its own jar push), the rest from `pm`. `notify.rs` polls `dumpsys notification --noredact` every 4 s per phone; the first poll only seeds, so old notifications never toast.
+- `backup.rs` photo backup: per-phone entry in settings (`backups`, id = hashed serial number), copied-files index in `%APPDATA%\com.cafu1107.kopru\backup\<id>.json`. It never deletes. `Device.since` changes on every reconnect and restarts the check.
 - `bridge.rs` also serves `/screen` (cached JPEG screenshots for the home cards), `/snap` (camera photos) and `/received` (files inside the save dir only).
 - UI: `HomePage` (device cards on the stage plus the transfer ledger), `DevicePage` (screen or camera stage, panels stay mounted), `Popout` (the screen in its own window), `lib/dragout.ts` (drag phone files into Explorer via tauri-plugin-drag). Visual system: `src/styles.css`, direction in PRODUCT.md.
 - `src/mirror/` WebCodecs video (`video.ts`), Opus/PCM audio (`audio.ts`), control messages (`protocol.ts`, matches scrcpy's own test vectors), keyboard mapping (`input.ts`), SPS rewrite (`h264.ts`), recorder.
