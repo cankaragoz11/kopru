@@ -7,6 +7,7 @@ mod device;
 #[cfg(test)]
 mod device_tests;
 mod files;
+mod keep;
 mod mirror;
 mod notify;
 mod pairing;
@@ -147,13 +148,16 @@ async fn settings_set(state: St<'_>, settings: Settings) -> Result<Settings, Str
         let mut s = state.settings.lock().unwrap();
         let port_changed = s.share_port != settings.share_port;
         // Approved phones are managed by the share commands only, photo
-        // backups by backup.rs, the file version by settings.rs.
+        // backups by backup.rs, Wi-Fi phones by keep.rs, the file version by
+        // settings.rs.
         let phones = std::mem::take(&mut s.phones);
         let backups = std::mem::take(&mut s.backups);
+        let wifi_phones = std::mem::take(&mut s.wifi_phones);
         let version = s.version;
         *s = settings;
         s.phones = phones;
         s.backups = backups;
+        s.wifi_phones = wifi_phones;
         s.version = version;
         s.save(&state.app)?;
         (s.clipboard_sync, port_changed)
@@ -701,6 +705,7 @@ async fn pair_code(state: St<'_>, addr: String, code: String) -> Result<Option<S
 fn remember_wifi(state: &AppState, addr: &str) {
     let mut s = state.settings.lock().unwrap();
     s.remember_wifi(addr);
+    keep::add(&mut s.wifi_phones, addr);
     let _ = s.save(&state.app);
 }
 
@@ -718,7 +723,12 @@ async fn wifi_connect(state: St<'_>, addr: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn wifi_disconnect(serial: String) -> Result<(), String> {
+async fn wifi_disconnect(state: St<'_>, serial: String) -> Result<(), String> {
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.wifi_phones.retain(|p| p.addr != serial);
+        let _ = s.save(&state.app);
+    }
     pairing::disconnect(&serial).await
 }
 
@@ -1065,6 +1075,7 @@ pub fn run() {
             state.clipboard.clone().spawn_watcher(state.mirrors.clone());
             spawn_clipboard_keeper(state.clone());
             backup::spawn_watcher(state.clone());
+            keep::spawn(state.clone());
             {
                 let (s1, s2) = (state.clone(), state.clone());
                 notify::spawn_poller(

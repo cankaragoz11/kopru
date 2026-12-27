@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use crate::keep::WifiPhone;
+
 /// Bumped when a stored setting needs a one-time upgrade on load.
 const SETTINGS_VERSION: u32 = 2;
 
@@ -36,6 +38,10 @@ pub struct Settings {
     pub backups: Vec<BackupPhone>,
     /// Last wireless adb addresses, newest first, to reconnect quickly.
     pub recent_wifi: Vec<String>,
+    /// Dial Wi-Fi phones again when the connection drops.
+    pub wifi_reconnect: bool,
+    /// The phones to dial; managed by keep.rs.
+    pub wifi_phones: Vec<WifiPhone>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -76,6 +82,8 @@ impl Default for Settings {
             phones: Vec::new(),
             backups: Vec::new(),
             recent_wifi: Vec::new(),
+            wifi_reconnect: true,
+            wifi_phones: Vec::new(),
         }
     }
 }
