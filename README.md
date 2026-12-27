@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cankaragoz11/kopru/releases/latest"><img alt="Sürüm 1.1.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.1.0-ff5b1f" /></a>
+  <a href="https://github.com/cankaragoz11/kopru/releases/latest"><img alt="Sürüm 1.2.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.2.0-ff5b1f" /></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1a1512" />
   <img alt="Tauri 2 + React" src="https://img.shields.io/badge/Tauri%202-React%2019-1a1512" />
   <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/badge/lisans-MIT-1a1512" /></a>

@@ -1,7 +1,7 @@
 {
   "name": "kopru",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Köprü: move files, photos, videos and text between your phone and PC, and use your Android phone's screen from the PC.",
   "type": "module",
   "license": "MIT",

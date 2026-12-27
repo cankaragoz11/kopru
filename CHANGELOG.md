@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-28)
 
 - **Photo backup:** switch it on once per phone (Gallery) and new photos and videos are copied to `Pictures\Köprü\<phone>\<year-month>` whenever the phone connects. WhatsApp and Telegram pictures are optional. It only copies: nothing is deleted on either side, a stopped backup continues where it left off, edited photos are kept next to the original, and a photo you delete on the PC does not come back.
 - **Game keys:** the controller button next to the phone screen turns PC keys into fingers. Point at a button of the game with the mouse and press a key to put it there; W A S D or the arrow keys move a stick. Several keys work at once, and every game can have its own layout. Aiming with the mouse is not supported yet.

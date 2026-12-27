@@ -1,6 +1,6 @@
 [package]
 name = "kopru"
-version = "1.1.0"
+version = "1.2.0"
 description = "Move files, photos, videos and text between your phone and PC, and use your Android phone from the PC"
 authors = ["cankaragoz11"]
 license = "MIT"
