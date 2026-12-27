@@ -15,6 +15,7 @@ import {
   Circle,
   DeviceMobileCamera,
   DownloadSimple,
+  GameController,
   Power,
   Record,
   SpeakerHigh,
@@ -30,12 +31,14 @@ import {
 import { api, bridgeUrl, saveSnap, type Device, type MirrorInfo, type MirrorOptions, type Quality } from '../lib/api';
 import { AudioPlayer } from '../mirror/audio';
 import { Key, intentFor, isPlainAscii } from '../mirror/input';
+import { KeyMapper, loadLayouts, newLayout, saveLayouts, type Layout } from '../mirror/keymap';
 import * as P from '../mirror/protocol';
 import { Recorder } from '../mirror/recorder';
 import { VideoPlayer } from '../mirror/video';
 import { errorText } from '../i18n';
 import { tNow, useStore, useT } from '../store';
 import { clock, useInterval } from './kit';
+import { KeyBar, KeyOverlay } from './KeyOverlay';
 import { DeviceObject } from './Phone';
 import { useDropTarget } from '../lib/drop';
 
@@ -84,6 +87,8 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
   const [warnInject, setWarnInject] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [torch, setTorch] = useState(false);
+  const [keys, setKeys] = useState<'off' | 'play' | 'edit'>('off');
+  const [layouts, setLayouts] = useState(loadLayouts);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -100,6 +105,7 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
   // new clipboard value could overtake the previous paste.
   const pasteBuf = useRef('');
   const pasteTimer = useRef(0);
+  const mapper = useRef<KeyMapper | null>(null);
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
 
@@ -264,6 +270,58 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
 
   useInterval(() => recording && setRecSec((Date.now() - recording.startedAt) / 1000), recording ? 500 : null);
 
+  // ------------------------------------------------------------ game keys
+
+  const layout = layouts.list.find((l) => l.id === layouts.current);
+
+  const storeLayouts = (list: Layout[], current: string) => {
+    const next = { current, list };
+    setLayouts(next);
+    saveLayouts(next);
+  };
+  const addLayout = (list: Layout[]) => {
+    const l = newLayout(t('keys.defaultName', { n: list.length + 1 }), list);
+    storeLayouts([...list, l], l.id);
+  };
+  const toggleKeys = () => {
+    if (keys !== 'off') {
+      setKeys('off');
+      return;
+    }
+    // The other window may have changed them.
+    const saved = loadLayouts();
+    setLayouts(saved);
+    if (!saved.list.length) addLayout([]);
+    setKeys(saved.list.find((l) => l.id === saved.current)?.items.length ? 'play' : 'edit');
+  };
+  const deleteLayout = () => {
+    const list = layouts.list.filter((l) => l !== layout);
+    if (list.length) storeLayouts(list, list[0].id);
+    else {
+      storeLayouts([], '');
+      setKeys('off');
+    }
+  };
+
+  useEffect(() => {
+    if (keys !== 'play' || phase !== 'live' || !layout) return;
+    const m = new KeyMapper(
+      layout.items,
+      (action, finger, x, y) => {
+        const { w, h } = sizeRef.current;
+        const at = { x: Math.min(w - 1, x * w), y: Math.min(h - 1, y * h), width: w, height: h };
+        send(P.touch(action, P.POINTER_KEYS + BigInt(finger), at, action === P.MotionAction.Up ? 0 : 1, 0, 0));
+      },
+      () => sizeRef.current,
+    );
+    mapper.current = m;
+    canvasRef.current?.focus();
+    return () => {
+      m.release();
+      mapper.current = null;
+    };
+  }, [keys, phase, layout, send]);
+
   // ------------------------------------------------------------ input
 
   const pos = (e: { clientX: number; clientY: number }): P.Position => {
@@ -343,6 +401,10 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
   const onKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
     if (phase !== 'live' || camera || e.nativeEvent.isComposing) return;
     if (e.key === 'F11') return; // handled globally
+    if (mapper.current?.down(e.code)) {
+      e.preventDefault();
+      return;
+    }
     const intent = intentFor({
       key: e.key,
       code: e.code,
@@ -384,6 +446,10 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
 
   const onKeyUp = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
     if (phase !== 'live' || camera) return;
+    if (mapper.current?.up(e.code)) {
+      e.preventDefault();
+      return;
+    }
     const intent = intentFor({
       key: e.key,
       code: e.code,
@@ -580,6 +646,9 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
       >
         {screenOff ? <SunDim size={19} /> : <Sun size={19} />}
       </button>
+      <button className={`icon-btn${keys !== 'off' ? ' on' : ''}`} title={t('keys.title')} aria-pressed={keys !== 'off'} disabled={!live} onClick={toggleKeys}>
+        <GameController size={19} weight={keys !== 'off' ? 'fill' : 'regular'} />
+      </button>
       <button className="icon-btn" title={fullscreen ? t('mirror.exitFullscreen') : t('mirror.fullscreen')} disabled={!live} onClick={() => void setFull(!fullscreen)}>
         {fullscreen ? <ArrowsIn size={19} /> : <ArrowsOut size={19} />}
       </button>
@@ -624,8 +693,17 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
               onWheel={onWheel}
               onKeyDown={onKeyDown}
               onKeyUp={onKeyUp}
+              onBlur={() => mapper.current?.release()}
               onAuxClick={(e) => e.preventDefault()}
             />
+            {live && keys !== 'off' && layout && (
+              <KeyOverlay
+                items={layout.items}
+                editing={keys === 'edit'}
+                shortSide={Math.min(display.w, display.h)}
+                onChange={(items) => storeLayouts(layouts.list.map((l) => (l === layout ? { ...l, items } : l)), layout.id)}
+              />
+            )}
           </div>
           {camera ? cameraBar : navKeys}
         </div>
@@ -674,6 +752,23 @@ export function MirrorView({ device, onDropFiles, kind = 'screen', top, autoStar
           <div className="notice warn" style={{ textAlign: 'left' }}>
             {t('mirror.injectDenied')}
           </div>
+        ) : live && layout && keys === 'edit' ? (
+          <KeyBar
+            layout={layout}
+            all={layouts.list}
+            onPick={(id) => storeLayouts(layouts.list, id)}
+            onNew={() => addLayout(layouts.list)}
+            onDelete={deleteLayout}
+            onChange={(n) => storeLayouts(layouts.list.map((l) => (l === layout ? n : l)), layout.id)}
+            onDone={() => setKeys(layout.items.length ? 'play' : 'off')}
+          />
+        ) : live && layout && keys === 'play' ? (
+          <span className="key-play">
+            {t('keys.playing', { name: layout.name || t('keys.unnamed') })}
+            <button className="btn sm ghost" onClick={() => setKeys('edit')}>
+              {t('keys.edit')}
+            </button>
+          </span>
         ) : live && !camera ? (
           <span>
             {t('mirror.typingHint')}
