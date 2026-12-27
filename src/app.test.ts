@@ -8,6 +8,7 @@ import { en } from './i18n/en';
 import { tr } from './i18n/tr';
 import { errorText, translate } from './i18n';
 import { baseName, fileKind, isUrl, joinPath, parentDir, previewable } from './lib/format';
+import { findUpdate, newerThan } from './lib/update';
 import { optionsFor } from './ui/MirrorView';
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -259,5 +260,25 @@ describe('mirror quality', () => {
     expect(wifi.bitRate).toBeLessThan(usb.bitRate);
     expect(wifi.maxSize).toBeLessThan(usb.maxSize);
     expect(optionsFor('sharp', true, false, false, false)).toMatchObject({ maxSize: 0, audio: false, audioCodec: 'raw' });
+  });
+});
+
+describe('new version check', () => {
+  it('only tells about newer versions', () => {
+    expect(newerThan('1.1.0', 'v1.2.0')).toBe('1.2.0');
+    expect(newerThan('1.9.0', 'v1.10.0')).toBe('1.10.0');
+    expect(newerThan('1.1.0', 'v1.1.0')).toBeNull();
+    expect(newerThan('1.2.0', 'v1.1.9')).toBeNull();
+    expect(newerThan('2.0.0', 'v1.9.9')).toBeNull();
+    expect(newerThan('1.1.0', 'nightly')).toBeNull();
+  });
+
+  it('an answer that is not a version is an error, not "up to date"', async () => {
+    const answer = (body: string, status = 200) => async () => new Response(body, { status });
+    await expect(findUpdate('1.1.0', answer('{"tag_name":"v1.2.0"}'))).resolves.toBe('1.2.0');
+    await expect(findUpdate('1.1.0', answer('{"tag_name":"v1.1.0"}'))).resolves.toBeNull();
+    await expect(findUpdate('1.1.0', answer('{"message":"rate limit"}', 403))).rejects.toThrow();
+    await expect(findUpdate('1.1.0', answer('{"message":"?"}'))).rejects.toThrow();
+    await expect(findUpdate('1.1.0', answer('<html>hotel Wi-Fi</html>'))).rejects.toThrow();
   });
 });
