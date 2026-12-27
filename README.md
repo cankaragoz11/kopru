@@ -110,7 +110,7 @@ Telefondaki sayfanın üç sekmesi var: **Gönder** (seçtiğin fotoğraf ve dos
 
 ## Gizlilik ve güvenlik
 
-- Her şey senin bilgisayarında ve yerel ağında olur; Köprü internete veri göndermez, hesap istemez.
+- Her şey senin bilgisayarında ve yerel ağında olur; Köprü internete veri göndermez, hesap istemez. İnternete yalnızca Ayarlar'da **Yeni sürüm > Şimdi bak** düğmesine basınca bağlanır ve GitHub'a son sürümün numarasını sorar.
 - Android bağlantısı, telefonda onayladığın adb yetkisiyle çalışır.
 - Wi-Fi paylaşımında yalnızca yerel ağdaki cihazlar, QR'daki kodla ve senin onayınla bağlanabilir; bilgisayar yalnızca senin paylaştığın dosyaları sunar. Bağlantı yerel ağda şifresizdir (HTTP), bu yüzden ev ve okul gibi güvendiğin ağlarda kullan.
 - Telefondan gelen dosyalar Windows'ta "internetten indirildi" olarak işaretlenir; Köprü program dosyalarını (.exe, .bat, .lnk gibi) açmaz, klasöründe gösterir. Ayrıntılar: [SECURITY.md](SECURITY.md).

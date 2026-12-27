@@ -17,7 +17,7 @@ Only the latest release gets security fixes.
 | Wi-Fi sharing server (port 47900) | Devices on the same private network | Private IP addresses only, a 6-character pairing code (QR), at most 8 wrong codes per address per 10 minutes, and approval on the PC for every new phone. Approved phones are stored as hashed keys and can be removed at any time. Phones only see files you share. |
 | Phone page in the browser | The approved phone | Strict Content Security Policy, no inline scripts, no third-party code |
 
-Köprü sends nothing to the internet and has no accounts or telemetry.
+Köprü sends nothing about you to the internet and has no accounts or telemetry. It makes a single kind of internet request, only when you press **Check now** under Settings > New version: it asks `api.github.com` for the latest version number. It never downloads or installs anything by itself.
 
 ## Files that come from a phone
 

@@ -95,7 +95,7 @@ The page on the phone has three tabs: **Send** (the photos and files you pick go
 
 ## Privacy
 
-Everything stays on your PC and local network: no account, no cloud. Android access uses the adb permission you approve on the phone. Wi-Fi sharing accepts only local-network devices that have the QR code and your approval, and serves only files you chose. That connection is plain HTTP on the local network, so use it on networks you trust (home, school). Files from phones get the Windows "downloaded from the internet" mark, and Köprü never starts program files (.exe, .bat, .lnk and similar) itself; it shows them in their folder. Details: [SECURITY.md](SECURITY.md).
+Everything stays on your PC and local network: no account, no cloud. Köprü goes online only when you press **Check now** under Settings > New version, to ask GitHub for the latest version number. Android access uses the adb permission you approve on the phone. Wi-Fi sharing accepts only local-network devices that have the QR code and your approval, and serves only files you chose. That connection is plain HTTP on the local network, so use it on networks you trust (home, school). Files from phones get the Windows "downloaded from the internet" mark, and Köprü never starts program files (.exe, .bat, .lnk and similar) itself; it shows them in their folder. Details: [SECURITY.md](SECURITY.md).
 
 ## Development
 
