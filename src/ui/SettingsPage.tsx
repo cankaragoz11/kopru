@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ArrowClockwise, FolderOpen, GithubLogo } from '@phosphor-icons/react';
+import { ArrowClockwise, DownloadSimple, FolderOpen, GithubLogo } from '@phosphor-icons/react';
 import { api, type Quality, type Settings } from '../lib/api';
 import { dateTime } from '../lib/format';
+import { findUpdate, RELEASE_PAGE } from '../lib/update';
 import { errorText } from '../i18n';
 import { useStore, useT } from '../store';
 import { Toggle } from './kit';
@@ -17,6 +18,7 @@ export function SettingsPage() {
   const setInfo = useStore((s) => s.setInfo);
   const toast = useStore((s) => s.toast);
   const [restarting, setRestarting] = useState(false);
+  const [update, setUpdate] = useState<'idle' | 'busy' | 'none' | 'error' | { version: string }>('idle');
   const [port, setPort] = useState(String(settings?.sharePort ?? 47900));
 
   if (!settings) return null;
@@ -33,6 +35,16 @@ export function SettingsPage() {
   const pickDir = async () => {
     const d = await openDialog({ directory: true, multiple: false, defaultPath: info?.saveDir });
     if (d && !Array.isArray(d)) await save({ saveDir: d });
+  };
+
+  const lookForUpdate = async () => {
+    setUpdate('busy');
+    try {
+      const v = await findUpdate(info?.version ?? '');
+      setUpdate(v ? { version: v } : 'none');
+    } catch {
+      setUpdate('error');
+    }
   };
 
   const qualities: Quality[] = ['auto', 'fast', 'balanced', 'sharp'];
@@ -215,6 +227,27 @@ export function SettingsPage() {
               <GithubLogo size={16} />
               {t('set.github')}
             </button>
+          </div>
+          <div className="set-row">
+            <div className="set-text">
+              <div className="set-title">{t('set.update')}</div>
+              <div className="set-hint" role="status">
+                {typeof update === 'object'
+                  ? t('set.updateNew', { v: update.version })
+                  : t(update === 'none' ? 'set.updateNone' : update === 'error' ? 'set.updateError' : 'set.updateHint')}
+              </div>
+            </div>
+            {typeof update === 'object' ? (
+              <button className="btn sm primary" onClick={() => void openUrl(RELEASE_PAGE)}>
+                <DownloadSimple size={16} />
+                {t('set.updateGet')}
+              </button>
+            ) : (
+              <button className="btn sm" disabled={update === 'busy' || !info} onClick={() => void lookForUpdate()}>
+                {update === 'busy' ? <div className="spinner" style={{ width: 14, height: 14 }} /> : <ArrowClockwise size={16} />}
+                {t('set.updateCheck')}
+              </button>
+            )}
           </div>
           <div className="set-row">
             <div className="set-text">
