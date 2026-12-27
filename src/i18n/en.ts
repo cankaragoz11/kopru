@@ -410,6 +410,8 @@ export const en: Record<TKey, string> = {
   'popout.unpin': 'Stop keeping on top',
   'drag.preparing': 'Getting ready to drag',
   'drag.tooBig': 'Files this large cannot be dragged; use Save to PC.',
+  'set.wifiReconnect': 'Reconnect phones over Wi-Fi',
+  'set.wifiReconnectHint': 'When the phone sleeps or the PC restarts, the connection comes back by itself. Press Disconnect on the phone\'s page to stop it.',
   'set.notifs': 'Show phone notifications',
   'set.notifsHint': 'Notifications on Android phones are listed in Köprü.',
   'set.notifyWindows': 'Also show as Windows notifications',

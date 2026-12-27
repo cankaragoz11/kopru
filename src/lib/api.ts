@@ -46,6 +46,7 @@ export interface Settings {
   notifyWindows: boolean;
   phones: { id: string; name: string; added: number }[];
   recentWifi: string[];
+  wifiReconnect: boolean;
 }
 
 export interface FileItem {

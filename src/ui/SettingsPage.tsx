@@ -140,6 +140,13 @@ export function SettingsPage() {
           </div>
           <div className="set-row">
             <div className="set-text">
+              <div className="set-title">{t('set.wifiReconnect')}</div>
+              <div className="set-hint">{t('set.wifiReconnectHint')}</div>
+            </div>
+            <Toggle on={settings.wifiReconnect} onChange={(v) => void save({ wifiReconnect: v })} label={t('set.wifiReconnect')} />
+          </div>
+          <div className="set-row">
+            <div className="set-text">
               <div className="set-title">{t('set.notifs')}</div>
               <div className="set-hint">{t('set.notifsHint')}</div>
             </div>

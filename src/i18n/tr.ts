@@ -408,6 +408,8 @@ export const tr = {
   'popout.unpin': 'Üstte tutmayı bırak',
   'drag.preparing': 'Sürüklemek için hazırlanıyor',
   'drag.tooBig': 'Bu kadar büyük dosyalar sürüklenemez; PC\'ye indir düğmesini kullan.',
+  'set.wifiReconnect': 'Wi-Fi telefonuna yeniden bağlan',
+  'set.wifiReconnectHint': 'Telefon uyuyunca ya da bilgisayar kapanınca kopan bağlantı kendiliğinden geri gelir. Telefonun sayfasında Bağlantıyı kes\'e basınca durur.',
   'set.notifs': 'Telefon bildirimlerini göster',
   'set.notifsHint': 'Android telefona gelen bildirimler Köprü\'de listelenir.',
   'set.notifyWindows': 'Windows bildirimi olarak da göster',
