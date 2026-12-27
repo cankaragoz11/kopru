@@ -32,6 +32,8 @@ pub struct Settings {
     pub notify_windows: bool,
     /// Phones approved for Wi-Fi sharing (hashed session keys).
     pub phones: Vec<KnownPhone>,
+    /// Phones whose photos are copied to this PC; managed by backup.rs.
+    pub backups: Vec<BackupPhone>,
     /// Last wireless adb addresses, newest first, to reconnect quickly.
     pub recent_wifi: Vec<String>,
 }
@@ -43,6 +45,17 @@ pub struct KnownPhone {
     pub key_hash: String,
     pub name: String,
     pub added: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupPhone {
+    pub id: String,
+    /// Folder name inside Pictures\Köprü.
+    pub folder: String,
+    pub on: bool,
+    /// WhatsApp and Telegram pictures too.
+    pub apps: bool,
 }
 
 impl Default for Settings {
@@ -61,6 +74,7 @@ impl Default for Settings {
             phone_notifications: true,
             notify_windows: true,
             phones: Vec::new(),
+            backups: Vec::new(),
             recent_wifi: Vec::new(),
         }
     }

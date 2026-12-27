@@ -456,3 +456,180 @@ async fn camera_session_streams() {
     assert!(size.is_some() && key, "camera picture arrives");
     session.cancel.cancel();
 }
+
+struct Counted {
+    files: u32,
+    bytes: u64,
+    stop_after: Option<(u32, CancellationToken)>,
+}
+
+impl crate::backup::Report for Counted {
+    fn file(&mut self, _: &str) {}
+    fn add(&mut self, bytes: u64) {
+        self.bytes += bytes;
+    }
+    fn file_done(&mut self) {
+        self.files += 1;
+        if let Some((n, c)) = &self.stop_after {
+            if self.files >= *n {
+                c.cancel();
+            }
+        }
+    }
+}
+
+/// Photo backup end to end: copies by month, never twice, keeps edited
+/// versions side by side, skips unreadable files and resumes after a stop.
+#[tokio::test]
+#[ignore]
+async fn photo_backup_copies_only_what_is_new() {
+    use crate::backup::{copy, month_of, Index};
+    use crate::files::media_in;
+
+    const DIR: &str = "/sdcard/DCIM/kopru-backup-test";
+    let serial = serial();
+    let caps = caps(&serial).await;
+    let none = CancellationToken::new();
+    let root = std::env::temp_dir().join(format!("kopru-backup-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let index_file = root.join("index.json");
+    let june = 1_781_524_800u32; // 2026-06-15
+    let may = june - 31 * 86_400;
+
+    let put = async |name: &str, len: usize, mtime: u32| {
+        let data = vec![name.len() as u8; len];
+        let mut s = SyncConn::open(&serial, caps.sync_v2).await.unwrap();
+        s.send(
+            &format!("{DIR}/{name}"),
+            0o660,
+            mtime,
+            &mut &data[..],
+            |_| {},
+            &none,
+        )
+        .await
+        .unwrap();
+        s.quit().await;
+    };
+    let fresh = |n: Option<u32>, c: &CancellationToken| Counted {
+        files: 0,
+        bytes: 0,
+        stop_after: n.map(|n| (n, c.clone())),
+    };
+    put("a.jpg", 5000, june).await;
+    put("çay ğüş.jpg", 7000, june + 10).await;
+    put("video.mp4", 900_000, may).await;
+    put("not.txt", 10, june).await;
+
+    let mut index = Index::load(&index_file);
+    let todo = index.missing(media_in(&serial, caps, &[DIR]).await.unwrap());
+    assert_eq!(todo.len(), 3);
+
+    // Stopped after the first file, then finished on the next run.
+    let stop = CancellationToken::new();
+    let mut r = fresh(Some(1), &stop);
+    let res = copy(
+        &serial,
+        caps,
+        &todo,
+        &root,
+        &mut index,
+        &index_file,
+        &mut r,
+        &stop,
+    )
+    .await;
+    assert_eq!(res, Err("cancelled".into()));
+    let mut index = Index::load(&index_file);
+    assert_eq!(index.files.len(), 1);
+    let todo = index.missing(media_in(&serial, caps, &[DIR]).await.unwrap());
+    assert_eq!(todo.len(), 2);
+    let mut r = fresh(None, &none);
+    let res = copy(
+        &serial,
+        caps,
+        &todo,
+        &root,
+        &mut index,
+        &index_file,
+        &mut r,
+        &none,
+    )
+    .await;
+    assert_eq!(res, Ok(0));
+    let (m6, m5) = (
+        root.join(month_of(june as i64).unwrap()),
+        root.join(month_of(may as i64).unwrap()),
+    );
+    assert_eq!(std::fs::read(m6.join("çay ğüş.jpg")).unwrap().len(), 7000);
+    let video = std::fs::metadata(m5.join("video.mp4")).unwrap();
+    assert_eq!(video.len(), 900_000);
+    let at = video
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap();
+    assert_eq!(at.as_secs(), may as u64);
+
+    // Nothing new: nothing to do, even after the user cleaned up on the PC.
+    std::fs::remove_file(m6.join("a.jpg")).unwrap();
+    let again = Index::load(&index_file).missing(media_in(&serial, caps, &[DIR]).await.unwrap());
+    assert!(again.is_empty(), "{again:?}");
+
+    // Edited on the phone: the new version sits next to the old one. A file
+    // that disappears meanwhile is skipped and the rest still arrives.
+    put("çay ğüş.jpg", 7500, june + 50).await;
+    let mut todo = index.missing(media_in(&serial, caps, &[DIR]).await.unwrap());
+    assert_eq!(todo.len(), 1);
+    let mut gone = todo[0].clone();
+    gone.path = format!("{DIR}/gone.jpg");
+    gone.name = "gone.jpg".into();
+    todo.insert(0, gone);
+    let mut r = fresh(None, &none);
+    let res = copy(
+        &serial,
+        caps,
+        &todo,
+        &root,
+        &mut index,
+        &index_file,
+        &mut r,
+        &none,
+    )
+    .await;
+    assert_eq!(res, Ok(1));
+    assert_eq!(std::fs::read(m6.join("çay ğüş.jpg")).unwrap().len(), 7000);
+    assert_eq!(
+        std::fs::read(m6.join("çay ğüş (2).jpg")).unwrap().len(),
+        7500
+    );
+    assert!(!m6.join("gone.jpg").exists() && !m6.join("gone.jpg.kopru-part").exists());
+
+    // The list is lost but the photos are there: no second copies.
+    let mut lost = Index::default();
+    let mut all = media_in(&serial, caps, &[DIR]).await.unwrap();
+    all.retain(|m| m.name == "video.mp4");
+    let mut r = fresh(None, &none);
+    copy(
+        &serial,
+        caps,
+        &all,
+        &root,
+        &mut lost,
+        &index_file,
+        &mut r,
+        &none,
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.bytes, 900_000);
+    assert_eq!(std::fs::read_dir(&m5).unwrap().count(), 1);
+
+    let _ = adb::shell(
+        &serial,
+        &format!("rm -rf {}", adb::quote(DIR)),
+        caps.shell_v2,
+    )
+    .await;
+    let _ = std::fs::remove_dir_all(&root);
+}

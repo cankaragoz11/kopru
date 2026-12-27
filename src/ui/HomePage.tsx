@@ -310,8 +310,8 @@ function Ledger() {
       out.push({
         key: `t${tr.id}`,
         at: seen[`t${tr.id}`] ?? 0,
-        dir: tr.kind === 'pull' ? 'in' : 'out',
-        name: label,
+        dir: tr.kind === 'pull' || tr.kind === 'backup' ? 'in' : 'out',
+        name: tr.kind === 'backup' ? t('backup.row', { n: tr.files }) : label,
         device: name(tr.serial),
         size: tr.total,
         done: tr.done,

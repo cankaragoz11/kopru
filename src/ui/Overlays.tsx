@@ -67,6 +67,14 @@ function TransferCard({ tr }: { tr: Transfer }) {
           <div style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
       )}
+      {tr.state === 'done' && tr.kind === 'backup' && tr.outputs.length > 0 && (
+        <div className="tcard-actions">
+          <button className="btn sm" onClick={() => void api.openPath(tr.outputs[0])} title={tr.dest}>
+            <FolderOpen size={15} />
+            {t('backup.folder')}
+          </button>
+        </div>
+      )}
       {tr.state === 'done' && tr.kind === 'pull' && tr.outputs.length > 0 && (
         <div className="tcard-actions">
           {tr.outputs.length === 1 && (

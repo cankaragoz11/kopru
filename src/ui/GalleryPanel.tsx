@@ -6,6 +6,7 @@ import { errorText } from '../i18n';
 import { useStore, useT } from '../store';
 import { beginDragOut, type DragSource } from '../lib/dragout';
 import { Empty } from './kit';
+import { BackupBar } from './BackupBar';
 import { Viewer } from './Viewer';
 
 const PAGE = 240;
@@ -157,6 +158,7 @@ export function GalleryPanel({ device }: { device: Device }) {
 
   return (
     <div className="gallery">
+      <BackupBar device={device} />
       <div className="gallery-bar">
         {(['all', 'image', 'video'] as const).map((k) => (
           <button key={k} className={`chip${kind === k ? ' active' : ''}`} onClick={() => setKind(k)}>

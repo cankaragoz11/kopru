@@ -68,7 +68,7 @@ export interface MediaItem {
 
 export interface Transfer {
   id: number;
-  kind: 'pull' | 'push' | 'open' | 'install' | 'drag';
+  kind: 'pull' | 'push' | 'open' | 'install' | 'drag' | 'backup';
   serial: string;
   label: string;
   total: number;
@@ -80,6 +80,18 @@ export interface Transfer {
   error: string | null;
   dest: string;
   outputs: string[];
+}
+
+export interface BackupInfo {
+  /** Runs by itself when the phone connects. */
+  on: boolean;
+  /** WhatsApp and Telegram pictures too. */
+  apps: boolean;
+  folder: string;
+  copied: number;
+  /** Last complete check, Unix seconds; 0 = never. */
+  last: number;
+  running: boolean;
 }
 
 export interface MirrorInfo {
@@ -211,6 +223,9 @@ export const api = {
   remove: (serial: string, paths: string[]) => invoke<void>('fs_delete', { serial, paths }),
   rename: (serial: string, from: string, to: string) => invoke<void>('fs_rename', { serial, from, to }),
   gallery: (serial: string) => invoke<MediaItem[]>('gallery', { serial }),
+  backupInfo: (serial: string) => invoke<BackupInfo>('backup_info', { serial }),
+  backupSet: (serial: string, on: boolean, apps: boolean) => invoke<BackupInfo>('backup_set', { serial, on, apps }),
+  backupRun: (serial: string) => invoke<number>('backup_run', { serial }),
   pull: (serial: string, paths: string[], dest?: string) => invoke<number>('pull', { serial, paths, dest: dest ?? null }),
   push: (serial: string, paths: string[], remoteDir: string) => invoke<number>('push', { serial, paths, remoteDir }),
   cancelTransfer: (id: number) => invoke<void>('transfer_cancel', { id }),

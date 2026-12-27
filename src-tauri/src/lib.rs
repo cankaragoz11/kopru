@@ -1,5 +1,6 @@
 mod adb;
 mod apps;
+mod backup;
 mod bridge;
 mod clipboard;
 mod device;
@@ -52,6 +53,7 @@ pub struct AppState {
     pub owns_adb: AtomicBool,
     pub adb_error: Mutex<Option<String>>,
     pub notifications: Arc<Notifications>,
+    pub backups: backup::Backups,
     pair_cancel: Mutex<Option<CancellationToken>>,
 }
 
@@ -144,12 +146,14 @@ async fn settings_set(state: St<'_>, settings: Settings) -> Result<Settings, Str
     let (clip_on, port_changed) = {
         let mut s = state.settings.lock().unwrap();
         let port_changed = s.share_port != settings.share_port;
-        // Approved phones are managed by the share commands only, the file
-        // version by settings.rs.
+        // Approved phones are managed by the share commands only, photo
+        // backups by backup.rs, the file version by settings.rs.
         let phones = std::mem::take(&mut s.phones);
+        let backups = std::mem::take(&mut s.backups);
         let version = s.version;
         *s = settings;
         s.phones = phones;
+        s.backups = backups;
         s.version = version;
         s.save(&state.app)?;
         (s.clipboard_sync, port_changed)
@@ -258,6 +262,27 @@ async fn fs_rename(state: St<'_>, serial: String, from: String, to: String) -> R
 async fn gallery(state: St<'_>, serial: String) -> Result<Vec<files::MediaItem>, String> {
     let caps = state.devices.caps(&serial).await?;
     files::gallery(&serial, caps).await
+}
+
+#[tauri::command]
+async fn backup_info(state: St<'_>, serial: String) -> Result<backup::BackupInfo, String> {
+    backup::info(&state, &serial).await
+}
+
+#[tauri::command]
+async fn backup_set(
+    state: St<'_>,
+    serial: String,
+    on: bool,
+    apps: bool,
+) -> Result<backup::BackupInfo, String> {
+    backup::set(&state, &serial, on, apps).await
+}
+
+/// Copies new photos now; returns how many there are.
+#[tauri::command]
+async fn backup_run(state: St<'_>, serial: String) -> Result<usize, String> {
+    backup::run(&state, &serial).await
 }
 
 fn label_for(paths: &[String]) -> String {
@@ -995,6 +1020,7 @@ pub fn run() {
                 owns_adb: AtomicBool::new(false),
                 adb_error: Mutex::new(None),
                 notifications: Arc::new(Notifications::default()),
+                backups: backup::Backups::default(),
                 pair_cancel: Mutex::new(None),
             });
             app.manage(state.clone());
@@ -1038,6 +1064,7 @@ pub fn run() {
             }
             state.clipboard.clone().spawn_watcher(state.mirrors.clone());
             spawn_clipboard_keeper(state.clone());
+            backup::spawn_watcher(state.clone());
             {
                 let (s1, s2) = (state.clone(), state.clone());
                 notify::spawn_poller(
@@ -1089,6 +1116,9 @@ pub fn run() {
             fs_delete,
             fs_rename,
             gallery,
+            backup_info,
+            backup_set,
+            backup_run,
             pull,
             push,
             transfer_cancel,

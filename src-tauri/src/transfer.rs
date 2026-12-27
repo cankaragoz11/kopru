@@ -13,7 +13,8 @@ use tokio_util::sync::CancellationToken;
 #[serde(rename_all = "camelCase")]
 pub struct TransferInfo {
     pub id: u64,
-    /// "pull" (phone to PC), "push" (PC to phone), "open" (temporary copy).
+    /// "pull" (phone to PC), "push" (PC to phone), "open" (temporary copy),
+    /// "backup" (new photos to the PC).
     pub kind: String,
     pub serial: String,
     pub label: String,
