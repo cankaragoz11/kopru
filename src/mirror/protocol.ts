@@ -27,6 +27,8 @@ export const Button = { Primary: 1, Secondary: 2, Tertiary: 4, Back: 8, Forward:
 /** Pointer ids with special meaning on the server (u64 -1 and -2). */
 export const POINTER_MOUSE = 0xffff_ffff_ffff_ffffn;
 export const POINTER_FINGER = 0xffff_ffff_ffff_fffen;
+/** First id of the fingers that game keys put down (touch screens count from small numbers). */
+export const POINTER_KEYS = 0x4b45_5953_0000n;
 
 export const INJECT_TEXT_MAX = 300;
 const CLIPBOARD_MAX = (1 << 18) - 14;

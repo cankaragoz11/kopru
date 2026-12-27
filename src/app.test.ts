@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as P from './mirror/protocol';
 import { codecString, escapeRbsp, lowLatencyConfig, nalUnits, processSps, spsInfo, unescapeRbsp } from './mirror/h264';
 import { intentFor, isPlainAscii, keyCodeFor } from './mirror/input';
+import { KeyMapper, MAX_FINGERS, canMap, keyLabel, newLayout, parseLayouts, place, WASD, type KeyItem } from './mirror/keymap';
 import { en } from './i18n/en';
 import { tr } from './i18n/tr';
 import { errorText, translate } from './i18n';
@@ -280,5 +281,75 @@ describe('new version check', () => {
     await expect(findUpdate('1.1.0', answer('{"message":"rate limit"}', 403))).rejects.toThrow();
     await expect(findUpdate('1.1.0', answer('{"message":"?"}'))).rejects.toThrow();
     await expect(findUpdate('1.1.0', answer('<html>hotel Wi-Fi</html>'))).rejects.toThrow();
+  });
+});
+
+describe('game keys', () => {
+  const tap = (code: string, x = 0.5, y = 0.5): KeyItem => ({ kind: 'tap', code, label: 'x', x, y });
+  const stick: KeyItem = { kind: 'stick', codes: WASD, x: 0.2, y: 0.5, r: 0.1 };
+  const play = (items: KeyItem[]) => {
+    const log: string[] = [];
+    const m = new KeyMapper(items, (a, id, x, y) => log.push(`${'DUM'[a]}${id} ${x.toFixed(2)},${y.toFixed(2)}`), () => ({ w: 2000, h: 1000 }));
+    return { m, take: () => log.splice(0) };
+  };
+
+  it('holds a finger while the key is held', () => {
+    const { m, take } = play([tap('KeyF', 0.9, 0.8), tap('Space', 0.7, 0.6)]);
+    expect(m.down('KeyF')).toBe(true);
+    expect(m.down('KeyF')).toBe(true); // key repeat
+    m.down('Space');
+    expect(take()).toEqual(['D0 0.90,0.80', 'D1 0.70,0.60']);
+    m.up('KeyF');
+    m.down('KeyF');
+    expect(take()).toEqual(['U0 0.90,0.80', 'D0 0.90,0.80']);
+    expect(m.down('KeyQ')).toBe(false); // typed as usual
+    m.release();
+    expect(take()).toEqual(['U1 0.70,0.60', 'U0 0.90,0.80']);
+  });
+
+  it('moves a round stick with W A S D', () => {
+    const { m, take } = play([stick]);
+    m.down('KeyW');
+    expect(take()).toEqual(['D0 0.20,0.50', 'M0 0.20,0.45', 'M0 0.20,0.40']);
+    m.down('KeyD'); // diagonal: same distance from the centre, 100 of 2000 x 1000 pixels
+    expect(take().at(-1)).toBe('M0 0.24,0.43');
+    m.down('KeyS'); // up and down cancel out
+    expect(take().at(-1)).toBe('M0 0.25,0.50');
+    m.up('KeyW');
+    m.up('KeyS');
+    m.up('KeyD');
+    expect(take().at(-1)).toBe('U0 0.25,0.50');
+    m.up('KeyD');
+    expect(take()).toEqual([]);
+  });
+
+  it('never puts down more fingers than Android follows', () => {
+    const items = [...'ABCDEFGHIJKL'].map((c) => tap(`Key${c}`));
+    const { m, take } = play(items);
+    for (const i of items) m.down((i as { code: string }).code);
+    expect(take()).toHaveLength(MAX_FINGERS);
+  });
+
+  it('gives a key one place only', () => {
+    let items = place([stick], tap('KeyF', 2, -1));
+    expect(items).toHaveLength(2);
+    expect(items[1]).toMatchObject({ x: 1, y: 0 });
+    items = place(items, tap('KeyF', 0.3, 0.3));
+    expect(items).toHaveLength(2);
+    expect(place(items, tap('KeyW'))).toHaveLength(2); // takes W, so the stick goes
+    expect(canMap('Escape')).toBe(false);
+    expect(keyLabel('KeyI', 'i')).toBe('İ');
+    expect(keyLabel('Semicolon', 'ş')).toBe('Ş');
+    expect(keyLabel('ArrowUp', 'ArrowUp')).toBe('↑');
+  });
+
+  it('survives broken saved layouts', () => {
+    expect(parseLayouts(null)).toEqual({ current: '', list: [] });
+    expect(parseLayouts('[1]').list).toEqual([]);
+    const good = { id: 'k1', name: 'Oyun', items: [stick, tap('KeyF')] };
+    const saved = parseLayouts(JSON.stringify({ current: 'gone', list: [good, null, { id: 'k1', name: 'twin', items: [] }, { id: 'k3', name: 'x', items: [{ kind: 'tap', x: '1' }, null] }] }));
+    expect(saved.current).toBe('k1');
+    expect(saved.list.map((l) => l.items.length)).toEqual([2, 0]);
+    expect(newLayout('y', saved.list).id).toBe('k2');
   });
 });
