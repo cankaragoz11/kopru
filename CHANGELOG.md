@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Photo backup:** switch it on once per phone (Gallery) and new photos and videos are copied to `Pictures\Köprü\<phone>\<year-month>` whenever the phone connects. WhatsApp and Telegram pictures are optional. It only copies: nothing is deleted on either side, a stopped backup continues where it left off, edited photos are kept next to the original, and a photo you delete on the PC does not come back.
+- **Game keys:** the controller button next to the phone screen turns PC keys into fingers. Point at a button of the game with the mouse and press a key to put it there; W A S D or the arrow keys move a stick. Several keys work at once, and every game can have its own layout. Aiming with the mouse is not supported yet.
 - **Wi-Fi phones come back by themselves:** when the phone sleeps, the router restarts or you turn the PC off and on, Köprü connects to the same phone again. It stops when you press Disconnect, and if another phone has taken over the address it lets go. After the phone itself restarts, Android needs the cable (or wireless debugging) once more.
 - **Is there a new version?** Settings > New version asks GitHub when you press the button and opens the download page. Köprü never checks by itself.
 - Updated to Tauri 2.13, React 19.3, TypeScript 7, Vite 8 and Vitest 5. Rust crates: tower-http 0.7, rand 0.10, sha2 0.11, if-addrs 0.16.

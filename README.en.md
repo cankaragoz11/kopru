@@ -32,6 +32,7 @@
 |---|---|
 | **Home page** | Your connected phones stand side by side with their live screens, battery and free space. Screen, Files, Gallery and Send are one click away; drop a file on a phone to send it. |
 | **Phone screen on the PC** | See your Android screen live; tap, swipe and type with mouse and keyboard (non-English characters too). Back, home, recent apps, volume, power and rotate keys. F11 for full screen. |
+| **Game keys** | Play phone games with the keyboard: point at a button in the game, press a key, and that key now touches it. W A S D or the arrow keys pull the stick. Every game can have its own layout. |
 | **Separate window** | Open the phone screen in its own small window and keep it on top if you like. |
 | **Phone camera** | See the phone's front or back camera on the PC; take and save photos, zoom, turn on the flash (Android 12+). |
 | **Phone sound** | Sound from videos and music on the phone plays on the PC (Android 11+). |

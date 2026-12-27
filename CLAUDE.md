@@ -13,7 +13,7 @@ Phone <-> PC bridge for Windows: Android screen mirroring/control, files, galler
 - `keep.rs` dials Wi-Fi phones again (`wifi_phones` in settings: address + hashed serial number). `wifi_disconnect` removes the entry first, otherwise the phone would come straight back.
 - `bridge.rs` also serves `/screen` (cached JPEG screenshots for the home cards), `/snap` (camera photos) and `/received` (files inside the save dir only).
 - UI: `HomePage` (device cards on the stage plus the transfer ledger), `DevicePage` (screen or camera stage, panels stay mounted), `Popout` (the screen in its own window), `lib/dragout.ts` (drag phone files into Explorer via tauri-plugin-drag). Visual system: `src/styles.css`, direction in PRODUCT.md.
-- `src/mirror/` WebCodecs video (`video.ts`), Opus/PCM audio (`audio.ts`), control messages (`protocol.ts`, matches scrcpy's own test vectors), keyboard mapping (`input.ts`), SPS rewrite (`h264.ts`), recorder.
+- `src/mirror/` WebCodecs video (`video.ts`), Opus/PCM audio (`audio.ts`), control messages (`protocol.ts`, matches scrcpy's own test vectors), keyboard mapping (`input.ts`), game keys (`keymap.ts`, drawn by `ui/KeyOverlay.tsx`, layouts in localStorage), SPS rewrite (`h264.ts`), recorder.
 
 ## Commands
 - `npm test` (Vitest), `npx tsc -b`, `npm run tauri dev`

@@ -32,6 +32,7 @@
 |---|---|
 | **Ana sayfa** | Bağlı telefonlar canlı ekranları, pil ve boş alanlarıyla yan yana durur. Ekran, Dosyalar, Galeri ve Gönder tek tıkla; bir telefonun üstüne dosya bırakınca ona gider. |
 | **Telefon ekranı bilgisayarda** | Android ekranını canlı gör; fareyle dokun, kaydır, klavyeyle yaz (Türkçe karakterler dahil). Geri, ana ekran, son uygulamalar, ses, güç ve döndürme tuşları. Tam ekran için F11. |
+| **Oyun tuşları** | Telefondaki oyunu klavyeyle oyna: fareyi oyunun düğmesine götür, bir tuşa bas, artık o tuş oraya dokunur. W A S D ya da ok tuşları yön çubuğunu çeker. Her oyun için ayrı düzen kaydedilir. |
 | **Ayrı pencere** | Telefon ekranını kendi küçük penceresinde aç, istersen hep üstte tut. |
 | **Telefon kamerası** | Telefonun ön ya da arka kamerasını bilgisayarda gör; fotoğraf çek, kaydet, yakınlaştır, flaşı aç (Android 12 ve üzeri). |
 | **Telefonun sesi** | Telefonda çalan video ve müziğin sesi bilgisayardan gelir (Android 11 ve üzeri). |
