@@ -51,12 +51,32 @@ pub struct Device {
     pub storage_free: Option<u64>,
     pub screen: Option<String>,
     pub ip: Option<String>,
+    /// The phone's own serial number: the same over USB and Wi-Fi.
+    #[serde(skip)]
+    pub hardware: Option<String>,
+    /// When this connection started; a quick unplug and replug changes it.
+    #[serde(skip)]
+    pub since: Option<std::time::Instant>,
     /// Details have been read from the device.
     pub ready: bool,
     #[serde(skip)]
     pub shell_v2: bool,
     #[serde(skip)]
     pub sync_v2: bool,
+}
+
+impl Device {
+    /// A short name for the phone in our own files. Hashed, so the serial
+    /// number itself is not written anywhere.
+    pub fn backup_id(&self) -> String {
+        use sha2::{Digest, Sha256};
+        let hw = self.hardware.as_deref().unwrap_or(&self.serial);
+        Sha256::digest(hw.as_bytes())
+            .iter()
+            .take(8)
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
 }
 
 #[derive(Default)]
@@ -140,6 +160,7 @@ pub fn spawn_tracker(app: AppHandle, devices: Arc<Devices>, tools: Tools) {
                         entry.model = m.replace('_', " ");
                     }
                     if became_ready {
+                        entry.since = Some(std::time::Instant::now());
                         fetch.push(line.serial.clone());
                     }
                 }
@@ -191,6 +212,7 @@ async fn load_details(devices: &Devices, serial: &str) {
 
     let script = "echo \"man=$(getprop ro.product.manufacturer)\"; \
         echo \"mname=$(getprop ro.product.marketname)\"; \
+        echo \"hw=$(getprop ro.serialno)\"; \
         echo \"rel=$(getprop ro.build.version.release)\"; \
         echo \"sdk=$(getprop ro.build.version.sdk)\"; \
         echo \"name=$(settings get global device_name 2>/dev/null)\"; \
@@ -210,6 +232,7 @@ async fn load_details(devices: &Devices, serial: &str) {
         d.name = non_empty(map.get("name")).or_else(|| non_empty(map.get("mname")));
         d.screen = non_empty(map.get("size"))
             .and_then(|s| s.rsplit(':').next().map(|x| x.trim().to_string()));
+        d.hardware = non_empty(map.get("hw")).filter(|h| h != "unknown");
         d.ready = true;
     }
 }

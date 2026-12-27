@@ -451,45 +451,57 @@ pub async fn pull(
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         p.file(base_name(&f.remote));
-        let part = local.with_file_name(format!(
-            "{}.kopru-part",
-            local.file_name().unwrap_or_default().to_string_lossy()
-        ));
-        let file = tokio::fs::File::create(&part)
-            .await
-            .map_err(|e| e.to_string())?;
-        let mut w = BufWriter::with_capacity(256 * 1024, file);
         let mut last = 0u64;
-        let res = s
-            .recv(
-                &f.remote,
-                &mut w,
-                |n| {
-                    p.add(n - last);
-                    last = n;
-                },
-                &cancel,
-            )
-            .await;
-        drop(w);
-        if let Err(e) = res {
-            let _ = tokio::fs::remove_file(&part).await;
-            return Err(err(e));
-        }
-        tokio::fs::rename(&part, &local)
-            .await
-            .map_err(|e| e.to_string())?;
-        mark_from_phone(&local);
-        if f.mtime > 0 {
-            let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(f.mtime as u64);
-            if let Ok(file) = std::fs::File::options().write(true).open(&local) {
-                let _ = file.set_modified(t);
-            }
-        }
+        recv_file(
+            &mut s,
+            &f.remote,
+            &local,
+            f.mtime,
+            |n| {
+                p.add(n - last);
+                last = n;
+            },
+            &cancel,
+        )
+        .await
+        .map_err(err)?;
         p.file_done();
     }
     s.quit().await;
     Ok(tops)
+}
+
+/// Copies one phone file to `local` with its original time. A half-copied
+/// file never gets the final name.
+pub async fn recv_file(
+    s: &mut SyncConn,
+    remote: &str,
+    local: &Path,
+    mtime: i64,
+    progress: impl FnMut(u64),
+    cancel: &CancellationToken,
+) -> Result<(), AdbError> {
+    let part = local.with_file_name(format!(
+        "{}.kopru-part",
+        local.file_name().unwrap_or_default().to_string_lossy()
+    ));
+    let file = tokio::fs::File::create(&part).await?;
+    let mut w = BufWriter::with_capacity(256 * 1024, file);
+    let res = s.recv(remote, &mut w, progress, cancel).await;
+    drop(w);
+    if let Err(e) = res {
+        let _ = tokio::fs::remove_file(&part).await;
+        return Err(e);
+    }
+    tokio::fs::rename(&part, local).await?;
+    mark_from_phone(local);
+    if mtime > 0 {
+        let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(mtime as u64);
+        if let Ok(file) = std::fs::File::options().write(true).open(local) {
+            let _ = file.set_modified(t);
+        }
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- push
@@ -678,9 +690,13 @@ const GALLERY_MAX: usize = 30_000;
 
 /// Every photo and video in the usual folders, newest first.
 pub async fn gallery(serial: &str, caps: Caps) -> Result<Vec<MediaItem>, String> {
+    media_in(serial, caps, &GALLERY_ROOTS).await
+}
+
+pub async fn media_in(serial: &str, caps: Caps, roots: &[&str]) -> Result<Vec<MediaItem>, String> {
     let mut s = SyncConn::open(serial, caps.sync_v2).await.map_err(err)?;
     let mut out = Vec::new();
-    for root in GALLERY_ROOTS {
+    for root in roots {
         let mut stack = vec![(root.to_string(), 0u8)];
         while let Some((dir, depth)) = stack.pop() {
             // Missing or private folders just list empty or fail; skip them.
